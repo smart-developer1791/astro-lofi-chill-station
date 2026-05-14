@@ -1,0 +1,103 @@
+---
+import { SITE_CONFIG } from '../config/site';
+
+// AudioPlayer.astro
+// Provides a chill lofi player with playlist support
+---
+
+<div class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-[#1a1b26]/80 backdrop-blur-md border border-[#565f89]/50 rounded-2xl p-4 shadow-2xl shadow-[#bb9af7]/10 flex items-center gap-6 z-20 w-[90%] max-w-md transition-all hover:border-[#bb9af7]/50 group">
+  
+  <div class="relative w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 border-[#565f89] group-hover:border-[#bb9af7] transition-colors">
+    <div class="absolute inset-0 bg-[#bb9af7] animate-pulse opacity-20"></div>
+    <!-- Simple vinyl record icon -->
+    <svg id="vinyl-icon" class="w-full h-full text-[#a9b1d6] p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z"></path>
+      <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
+    </svg>
+  </div>
+
+  <div class="flex-1 min-w-0">
+    <h3 id="track-title" class="text-white font-medium truncate text-sm">Loading...</h3>
+    <p id="track-artist" class="text-[#565f89] text-xs truncate">Royalty Free</p>
+  </div>
+
+  <div class="flex items-center gap-2 shrink-0">
+    <button id="play-pause-btn" class="w-10 h-10 flex items-center justify-center rounded-full bg-[#bb9af7] text-[#1a1b26] hover:bg-[#a9b1d6] transition-colors focus:outline-none focus:ring-2 focus:ring-[#bb9af7] focus:ring-offset-2 focus:ring-offset-[#1a1b26]">
+      <svg id="play-icon" class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <svg id="pause-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+      </svg>
+    </button>
+    <button id="next-btn" class="w-8 h-8 flex items-center justify-center rounded-full text-[#a9b1d6] hover:text-[#bb9af7] hover:bg-[#565f89]/20 transition-colors focus:outline-none">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+      </svg>
+    </button>
+  </div>
+
+  <audio id="audio-element" preload="none"></audio>
+</div>
+
+<!-- Pass playlist data to client script -->
+<script id="playlist-data" type="application/json" set:html={JSON.stringify(SITE_CONFIG.lofiPlaylist)}></script>
+
+<script>
+  const playlist = JSON.parse(document.getElementById('playlist-data')?.textContent || '[]');
+  const audio = document.getElementById('audio-element') as HTMLAudioElement;
+  const playBtn = document.getElementById('play-pause-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const playIcon = document.getElementById('play-icon');
+  const pauseIcon = document.getElementById('pause-icon');
+  const trackTitle = document.getElementById('track-title');
+  const trackArtist = document.getElementById('track-artist');
+  const vinylIcon = document.getElementById('vinyl-icon');
+
+  if (playBtn && nextBtn && audio && playlist.length > 0) {
+    let isPlaying = false;
+    let currentTrackIndex = 0;
+
+    function loadTrack(index: number) {
+      const track = playlist[index];
+      audio.src = track.url;
+      if (trackTitle) trackTitle.textContent = track.title;
+      if (trackArtist) trackArtist.textContent = track.artist;
+    }
+
+    function togglePlay() {
+      if (isPlaying) {
+        audio.pause();
+        playIcon?.classList.remove('hidden');
+        pauseIcon?.classList.add('hidden');
+        vinylIcon?.classList.remove('animate-[spin_4s_linear_infinite]');
+      } else {
+        audio.play().catch(e => console.error("Audio playback failed:", e));
+        playIcon?.classList.add('hidden');
+        pauseIcon?.classList.remove('hidden');
+        vinylIcon?.classList.add('animate-[spin_4s_linear_infinite]');
+      }
+      isPlaying = !isPlaying;
+    }
+
+    function nextTrack() {
+      currentTrackIndex = (currentTrackIndex + 1) % playlist.length;
+      loadTrack(currentTrackIndex);
+      if (isPlaying) {
+        audio.play().catch(e => console.error("Audio playback failed:", e));
+      }
+    }
+
+    // Initialize first track
+    loadTrack(currentTrackIndex);
+
+    playBtn.addEventListener('click', togglePlay);
+    nextBtn.addEventListener('click', nextTrack);
+    
+    // Auto-play next track when current finishes
+    audio.addEventListener('ended', () => {
+      nextTrack();
+    });
+  }
+</script>
